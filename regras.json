@@ -1,0 +1,68 @@
+{
+  "Imagens": [
+    ".jpg",
+    ".jpeg",
+    ".png",
+    ".gif",
+    ".webp",
+    ".svg",
+    ".bmp"
+  ],
+  "Documentos": [
+    ".pdf",
+    ".doc",
+    ".docx",
+    ".txt",
+    ".odt",
+    ".rtf",
+    ".md"
+  ],
+  "Planilhas": [
+    ".xls",
+    ".xlsx",
+    ".csv",
+    ".ods"
+  ],
+  "Apresentacoes": [
+    ".ppt",
+    ".pptx",
+    ".odp"
+  ],
+  "Compactados": [
+    ".zip",
+    ".rar",
+    ".7z",
+    ".tar",
+    ".gz"
+  ],
+  "Instaladores": [
+    ".exe",
+    ".msi",
+    ".deb",
+    ".dmg"
+  ],
+  "Audio": [
+    ".mp3",
+    ".wav",
+    ".ogg",
+    ".flac",
+    ".m4a"
+  ],
+  "Videos": [
+    ".mp4",
+    ".mkv",
+    ".avi",
+    ".mov",
+    ".webm"
+  ],
+  "Codigo": [
+    ".c",
+    ".h",
+    ".py",
+    ".js",
+    ".html",
+    ".css",
+    ".json",
+    ".sql"
+  ]
+}
