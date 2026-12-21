@@ -2,18 +2,18 @@
 
 ![testes](https://github.com/silvaguh747-oss/automacao-organizador-de-arquivos/actions/workflows/testes.yml/badge.svg)
 
-Script em Python que **automatiza a organização de uma pasta** (como Downloads): separa os arquivos em subpastas por tipo e registra tudo em um log. Pode rodar sozinho todos os dias pelo Agendador de Tarefas do Windows ou pelo `cron` no Linux.
+Script em Python que arruma uma pasta (a de Downloads, por exemplo): separa os arquivos em subpastas por tipo e anota tudo num log. Dá para agendar no Windows ou no Linux e esquecer (veja [Agendando](#agendando-para-rodar-sozinho)).
 
 ## Problema
 
-A pasta de Downloads enche de PDFs, imagens, planilhas e instaladores misturados. Organizar isso à mão é repetitivo, o tipo de tarefa que vale a pena automatizar.
+A pasta de Downloads enche de PDFs, imagens, planilhas e instaladores misturados. Arrumar isso à mão toda semana cansa, então fiz um script para isso.
 
 ## O que o script faz
 
 - Separa os arquivos em `Imagens`, `Documentos`, `Planilhas`, `Compactados`, `Instaladores` etc.
-- **Modo simulação por padrão**: mostra o que faria, sem mover nada. Só move com `--executar`.
-- **Não sobrescreve**: se já existe `contrato.pdf`, o novo vira `contrato (1).pdf`.
-- **Pode ser desfeito**: `--desfazer` devolve tudo ao lugar original e apaga as pastas que ficaram vazias.
+- Por padrão só simula: mostra o que faria, sem mover nada. Para mover de verdade, use `--executar`.
+- Não sobrescreve nada: se já existe `contrato.pdf`, o novo vira `contrato (1).pdf`.
+- Dá para desfazer: `--desfazer` devolve tudo ao lugar original e apaga as pastas que ficaram vazias.
 - Ignora downloads ainda em andamento (`.crdownload`, `.part`, `.tmp`), subpastas e arquivos ocultos.
 - Grava um log (`organizador.log`) com data e hora de cada ação.
 - Regras configuráveis por um arquivo JSON, sem mexer no código.
@@ -91,7 +91,7 @@ tests/test_organizador.py # testes automatizados
 
 ## Sobre este projeto
 
-Projeto de portfólio de **automação com Python**, desenvolvido com auxílio de IA.
+Fiz este script para o meu portfólio, com auxílio de IA.
 
 ## Próximas melhorias
 
