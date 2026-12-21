@@ -91,7 +91,7 @@ tests/test_organizador.py # testes automatizados
 
 ## Sobre este projeto
 
-Projeto de estudo de **automação com Python**. O código foi escrito com a ajuda de uma IA; meu papel é estudar, executar, entender cada parte e implementar as melhorias abaixo.
+Projeto de portfólio de **automação com Python**, desenvolvido com auxílio de IA.
 
 ## Próximas melhorias
 
