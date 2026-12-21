@@ -59,6 +59,29 @@ class TestOrganizador(unittest.TestCase):
         mapa = organizador.carregar_regras(regras)
         self.assertEqual(mapa[".xml"], "Notas Fiscais")
 
+    def test_ignora_downloads_em_andamento(self):
+        criar(self.pasta, "filme.mp4.crdownload", "iso.part")
+        resumo = organizador.organizar(self.pasta, self.mapa, executar=True)
+        self.assertEqual(sum(resumo.values()), 0)
+        self.assertTrue((self.pasta / "filme.mp4.crdownload").exists())
+
+    def test_desfazer_devolve_arquivos_e_remove_pastas_vazias(self):
+        criar(self.pasta, "foto.png", "nota.pdf")
+        organizador.organizar(self.pasta, self.mapa, executar=True)
+        self.assertEqual(organizador.desfazer(self.pasta), 2)
+        self.assertTrue((self.pasta / "foto.png").exists())
+        self.assertTrue((self.pasta / "nota.pdf").exists())
+        self.assertFalse((self.pasta / "Imagens").exists())
+        self.assertFalse((self.pasta / organizador.ARQUIVO_HISTORICO).exists())
+
+    def test_desfazer_sem_historico(self):
+        self.assertEqual(organizador.desfazer(self.pasta), 0)
+
+    def test_simulacao_nao_grava_historico(self):
+        criar(self.pasta, "foto.png")
+        organizador.organizar(self.pasta, self.mapa, executar=False)
+        self.assertFalse((self.pasta / organizador.ARQUIVO_HISTORICO).exists())
+
     def test_main_pasta_inexistente(self):
         self.assertEqual(organizador.main([str(self.pasta / "nao_existe")]), 1)
 

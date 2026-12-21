@@ -9,6 +9,7 @@ Uso:
     python organizador.py CAMINHO_DA_PASTA
     python organizador.py CAMINHO_DA_PASTA --executar
     python organizador.py CAMINHO_DA_PASTA --executar --regras regras.json
+    python organizador.py CAMINHO_DA_PASTA --desfazer
 """
 
 import argparse
@@ -21,6 +22,9 @@ from pathlib import Path
 
 PASTA_PADRAO_OUTROS = "Outros"
 ARQUIVO_LOG = "organizador.log"
+ARQUIVO_HISTORICO = ".organizador-historico.json"
+# Downloads ainda em andamento: mexer neles corromperia o arquivo
+EXTENSOES_TEMPORARIAS = {".crdownload", ".part", ".partial", ".download", ".tmp"}
 
 REGRAS_PADRAO = {
     "Imagens": [".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg", ".bmp"],
@@ -75,10 +79,14 @@ def organizar(pasta, mapa, executar=False):
     """Organiza os arquivos da pasta. Retorna um Counter com quantos foram para cada subpasta."""
     pasta = Path(pasta)
     resumo = Counter()
+    movimentos = []
 
     for arquivo in sorted(pasta.iterdir()):
         # Ignora subpastas, arquivos ocultos e o próprio log
         if not arquivo.is_file() or arquivo.name.startswith(".") or arquivo.name == ARQUIVO_LOG:
+            continue
+        if arquivo.suffix.lower() in EXTENSOES_TEMPORARIAS:
+            log.info("IGNORADO %s (download em andamento)", arquivo.name)
             continue
 
         subpasta = destino_para(arquivo, mapa)
@@ -87,13 +95,50 @@ def organizar(pasta, mapa, executar=False):
         if executar:
             destino.parent.mkdir(exist_ok=True)
             shutil.move(str(arquivo), str(destino))
+            movimentos.append({"origem": arquivo.name, "destino": destino.relative_to(pasta).as_posix()})
             log.info("MOVIDO   %s -> %s", arquivo.name, destino.relative_to(pasta))
         else:
             log.info("SIMULADO %s -> %s", arquivo.name, destino.relative_to(pasta))
 
         resumo[subpasta] += 1
 
+    if movimentos:
+        salvar_historico(pasta, movimentos)
     return resumo
+
+
+def salvar_historico(pasta, movimentos):
+    """Guarda o que foi movido na última execução, para permitir desfazer."""
+    caminho = Path(pasta) / ARQUIVO_HISTORICO
+    caminho.write_text(json.dumps(movimentos, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def desfazer(pasta):
+    """Devolve os arquivos da última execução para o lugar original. Retorna quantos voltaram."""
+    pasta = Path(pasta)
+    caminho = pasta / ARQUIVO_HISTORICO
+    if not caminho.exists():
+        log.info("Nada para desfazer: nenhuma organização registrada nesta pasta.")
+        return 0
+
+    devolvidos = 0
+    pastas_usadas = set()
+    for mov in json.loads(caminho.read_text(encoding="utf-8")):
+        atual, original = pasta / mov["destino"], pasta / mov["origem"]
+        if not atual.exists():
+            log.warning("NÃO ACHEI %s (foi apagado ou movido?)", mov["destino"])
+            continue
+        original = caminho_livre(original)
+        shutil.move(str(atual), str(original))
+        pastas_usadas.add(atual.parent)
+        log.info("DEVOLVIDO %s -> %s", mov["destino"], original.name)
+        devolvidos += 1
+
+    for subpasta in pastas_usadas:  # remove só as subpastas que ficaram vazias
+        if subpasta.is_dir() and not any(subpasta.iterdir()):
+            subpasta.rmdir()
+    caminho.unlink()
+    return devolvidos
 
 
 def configurar_log(pasta):
@@ -115,6 +160,7 @@ def main(argv=None):
     parser.add_argument("pasta", help="pasta que será organizada (ex.: Downloads)")
     parser.add_argument("--executar", action="store_true", help="move os arquivos de verdade (sem isso, só simula)")
     parser.add_argument("--regras", help="arquivo JSON com regras próprias (veja regras.json)")
+    parser.add_argument("--desfazer", action="store_true", help="devolve os arquivos da última execução ao lugar original")
     args = parser.parse_args(argv)
 
     pasta = Path(args.pasta).expanduser()
@@ -123,6 +169,11 @@ def main(argv=None):
         return 1
 
     configurar_log(pasta)
+    if args.desfazer:
+        log.info("Desfazendo a última organização em %s", pasta)
+        log.info("Fim: %d arquivo(s) devolvido(s)", desfazer(pasta))
+        return 0
+
     mapa = carregar_regras(args.regras)
 
     modo = "EXECUÇÃO" if args.executar else "SIMULAÇÃO (nada será movido)"
