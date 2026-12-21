@@ -8,7 +8,7 @@ Deixei a simulação como padrão. Consigo conferir o nome que cada arquivo vai 
 
 ## Um exemplo com dois clipes
 
-Nesse exemplo, já tem um `ascent-1v3.mp4` em `Videos`. Na simulação abaixo, o segundo clipe divide espaço com um PDF da faculdade, uma planilha e uma partida que ainda está baixando.
+Nesse exemplo, já tem um `ascent-1v3.mp4` em `Videos`. Na simulação abaixo, o segundo clipe divide espaço com um PDF, uma planilha e uma partida que ainda está baixando.
 
 | Arquivo em Downloads | Destino previsto |
 | --- | --- |
