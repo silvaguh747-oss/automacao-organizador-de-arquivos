@@ -1,15 +1,7 @@
-"""Organizador automático de arquivos.
+"""Separa os arquivos de uma pasta pela extensão.
 
-Lê uma pasta (por exemplo, Downloads), separa os arquivos em subpastas
-por tipo (Imagens, Documentos, Planilhas...) e grava um log de tudo o
-que foi feito. Por padrão roda em modo de simulação: só mostra o que
-faria. Para mover de verdade, use --executar.
-
-Uso:
-    python organizador.py CAMINHO_DA_PASTA
-    python organizador.py CAMINHO_DA_PASTA --executar
-    python organizador.py CAMINHO_DA_PASTA --executar --regras regras.json
-    python organizador.py CAMINHO_DA_PASTA --desfazer
+A simulação usa a mesma escolha de nomes da execução. Assim, se já houver
+um clipe em Videos, a prévia mostra o sufixo que o próximo vai receber.
 """
 
 import argparse
@@ -23,7 +15,7 @@ from pathlib import Path
 PASTA_PADRAO_OUTROS = "Outros"
 ARQUIVO_LOG = "organizador.log"
 ARQUIVO_HISTORICO = ".organizador-historico.json"
-# Downloads ainda em andamento: mexer neles corromperia o arquivo
+# O navegador ainda pode estar gravando esses arquivos.
 EXTENSOES_TEMPORARIAS = {".crdownload", ".part", ".partial", ".download", ".tmp"}
 
 REGRAS_PADRAO = {
@@ -156,11 +148,20 @@ def configurar_log(pasta):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Organiza os arquivos de uma pasta em subpastas por tipo.")
-    parser.add_argument("pasta", help="pasta que será organizada (ex.: Downloads)")
-    parser.add_argument("--executar", action="store_true", help="move os arquivos de verdade (sem isso, só simula)")
-    parser.add_argument("--regras", help="arquivo JSON com regras próprias (veja regras.json)")
-    parser.add_argument("--desfazer", action="store_true", help="devolve os arquivos da última execução ao lugar original")
+    parser = argparse.ArgumentParser(
+        description="Separa os arquivos por extensão. Sem --executar, você só confere os destinos.",
+        epilog=(
+            'Exemplo no Windows ou Linux\n'
+            '  python organizador.py "~/Downloads"\n'
+            '  python organizador.py "~/Downloads" --executar\n'
+            '  python organizador.py "~/Downloads" --desfazer'
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument("pasta", help="pasta com os arquivos soltos, como Downloads")
+    parser.add_argument("--executar", action="store_true", help="move os arquivos para as subpastas")
+    parser.add_argument("--regras", help="usa este arquivo JSON no lugar das regras padrão")
+    parser.add_argument("--desfazer", action="store_true", help="desfaz a última rodada que moveu arquivos")
     args = parser.parse_args(argv)
 
     pasta = Path(args.pasta).expanduser()
@@ -171,7 +172,8 @@ def main(argv=None):
     configurar_log(pasta)
     if args.desfazer:
         log.info("Desfazendo a última organização em %s", pasta)
-        log.info("Fim: %d arquivo(s) devolvido(s)", desfazer(pasta))
+        total = desfazer(pasta)
+        log.info("De volta à pasta de origem: %d %s.", total, "arquivo" if total == 1 else "arquivos")
         return 0
 
     mapa = carregar_regras(args.regras)
@@ -181,7 +183,8 @@ def main(argv=None):
     resumo = organizar(pasta, mapa, executar=args.executar)
 
     total = sum(resumo.values())
-    log.info("Fim: %d arquivo(s) processado(s)", total)
+    acao = "Total da execução" if args.executar else "Para mover"
+    log.info("%s: %d %s.", acao, total, "arquivo" if total == 1 else "arquivos")
     for subpasta, qtd in sorted(resumo.items()):
         log.info("  %-14s %d", subpasta, qtd)
     return 0

@@ -1,74 +1,74 @@
-# Organizador automático de arquivos
+# Organizador de arquivos
 
 ![testes](https://github.com/silvaguh747-oss/automacao-organizador-de-arquivos/actions/workflows/testes.yml/badge.svg)
 
-Script em Python que arruma uma pasta (a de Downloads, por exemplo): separa os arquivos em subpastas por tipo e anota tudo num log. Dá para agendar no Windows ou no Linux e esquecer (veja [Agendando](#agendando-para-rodar-sozinho)).
+Dois clipes de Valorant podem ter o mesmo nome e mostrar jogadas diferentes. Quero escolher qual editar depois, então o organizador guarda os dois.
 
-## Problema
+Deixei a simulação como padrão. Consigo conferir o nome que cada arquivo vai receber antes de mover qualquer coisa.
 
-A pasta de Downloads enche de PDFs, imagens, planilhas e instaladores misturados. Arrumar isso à mão toda semana cansa, então fiz um script para isso.
+## Um exemplo com dois clipes
 
-## O que o script faz
+Nesse exemplo, já tem um `ascent-1v3.mp4` em `Videos`. Na simulação abaixo, o segundo clipe divide espaço com um PDF da faculdade, uma planilha e uma partida que ainda está baixando.
 
-- Separa os arquivos em `Imagens`, `Documentos`, `Planilhas`, `Compactados`, `Instaladores` etc.
-- Por padrão só simula: mostra o que faria, sem mover nada. Para mover de verdade, use `--executar`.
-- Não sobrescreve nada: se já existe `contrato.pdf`, o novo vira `contrato (1).pdf`.
-- Dá para desfazer: `--desfazer` devolve tudo ao lugar original e apaga as pastas que ficaram vazias.
-- Ignora downloads ainda em andamento (`.crdownload`, `.part`, `.tmp`), subpastas e arquivos ocultos.
-- Grava um log (`organizador.log`) com data e hora de cada ação.
-- Regras configuráveis por um arquivo JSON, sem mexer no código.
-- Só usa a biblioteca padrão do Python: não precisa instalar nada.
+| Arquivo em Downloads | Destino previsto |
+| --- | --- |
+| `ascent-1v3.mp4` | `Videos/ascent-1v3 (1).mp4` |
+| `modelo-der.pdf` | `Documentos/modelo-der.pdf` |
+| `vendas.xlsx` | `Planilhas/vendas.xlsx` |
+| `partida.mp4.crdownload` | O script pula esse download. Quando terminar, é só rodar de novo. |
 
-## Como executar
+O script olha só os arquivos soltos na pasta indicada. Ele pula as subpastas, os nomes que começam com ponto, o próprio log e os arquivos com final `.crdownload`, `.part`, `.partial`, `.download` ou `.tmp`.
 
-Precisa do Python 3.9 ou mais novo.
+## Como usar
+
+Só precisa do Python 3.9 ou mais recente. Na pasta do projeto, rode o comando abaixo pra conferir os destinos. No PowerShell e no Linux, o próprio script expande o `~` para a pasta do usuário.
 
 ```bash
-# 1. Simular (recomendado na primeira vez)
-python organizador.py ~/Downloads
-
-# 2. Organizar de verdade
-python organizador.py ~/Downloads --executar
-
-# 3. Usar regras próprias
-python organizador.py ~/Downloads --executar --regras regras.json
-
-# 4. Desfazer a última organização
-python organizador.py ~/Downloads --desfazer
+python organizador.py "~/Downloads"
 ```
 
-No Windows: `python organizador.py "C:\Users\SEU_USUARIO\Downloads"`.
+Confira a prévia. Mesmo na simulação, o script registra a saída em `organizador.log` dentro da pasta escolhida. Pra mover os arquivos, acrescente `--executar`.
 
-Exemplo de saída:
-
-```
-2026-12-21 12:55:28  Início: Downloads | modo: SIMULAÇÃO (nada será movido)
-2026-12-21 12:55:28  SIMULADO contrato.pdf -> Documentos/contrato.pdf
-2026-12-21 12:55:28  SIMULADO dados.csv -> Planilhas/dados.csv
-2026-12-21 12:55:28  SIMULADO foto.png -> Imagens/foto.png
-2026-12-21 12:55:28  Fim: 3 arquivo(s) processado(s)
+```bash
+python organizador.py "~/Downloads" --executar
 ```
 
-## Personalizando as regras
+Se mudar de ideia, use a mesma pasta com `--desfazer`.
 
-Edite o `regras.json`. Cada chave é o nome da pasta e o valor é a lista de extensões:
+```bash
+python organizador.py "~/Downloads" --desfazer
+```
+
+O histórico em `.organizador-historico.json` guarda **só a última execução que moveu arquivos**. Ao desfazer, o script devolve os arquivos que ainda encontrar, evita nomes repetidos e remove as subpastas de destino que ficaram vazias. Se você já moveu um clipe por conta própria, ele avisa e continua com os outros.
+
+## Como separar os clipes do jeito que eu quero
+
+Pra trocar `Videos` por `Clipes`, por exemplo, basta renomear a chave no [regras.json](regras.json) e manter as extensões.
 
 ```json
 {
-  "Notas Fiscais": [".xml"],
-  "Imagens": [".jpg", ".png"]
+  "Clipes": [".mp4", ".mkv", ".avi", ".mov", ".webm"]
 }
 ```
 
-Extensões que não estão em nenhuma regra vão para `Outros`.
+Esse é só um trecho. O arquivo indicado em `--regras` substitui todas as regras padrão. Se você usar apenas o trecho acima, até os PDFs vão para `Outros`. Deixe o JSON junto do script, fora da pasta que vai organizar.
+
+```bash
+python organizador.py "~/Downloads" --regras regras.json
+python organizador.py "~/Downloads" --regras regras.json --executar
+```
 
 ## Agendando para rodar sozinho
 
-**Windows (Agendador de Tarefas):** Criar Tarefa Básica → Diariamente → Iniciar um programa → Programa: `python` → Argumentos: `C:\caminho\organizador.py "C:\Users\SEU_USUARIO\Downloads" --executar`.
+No **Agendador de Tarefas do Windows**, crie uma tarefa básica diária e escolha “Iniciar um programa”. Informe o caminho do `python.exe` e adapte os argumentos abaixo.
 
-**Linux (cron)**, todo dia às 18h:
-
+```text
+"C:\scripts\organizador.py" "C:\Users\SEU_USUARIO\Downloads" --executar
 ```
+
+No **Linux**, esta entrada do crontab roda todos os dias às 18h.
+
+```cron
 0 18 * * * python3 /caminho/organizador.py /home/SEU_USUARIO/Downloads --executar
 ```
 
@@ -78,25 +78,8 @@ Extensões que não estão em nenhuma regra vão para `Outros`.
 python -m unittest discover -s tests -v
 ```
 
-São 10 testes que criam pastas temporárias e verificam: simulação sem mover nada, separação por tipo, nomes repetidos, arquivos ocultos, downloads em andamento, desfazer e regras personalizadas. Eles rodam automaticamente no GitHub Actions (Linux e Windows) a cada push.
+Os [testes](tests/test_organizador.py) usam pastas temporárias. Um deles cria dois arquivos de mesmo nome e confere se os dois continuam lá depois da organização. O GitHub Actions roda a suíte no Linux e no Windows.
 
-## Estrutura
-
-```
-organizador.py            # o script
-regras.json               # regras padrão (editável)
-tests/test_organizador.py # testes automatizados
-.github/workflows/        # CI que roda os testes
-```
-
-## Sobre este projeto
+Uma ideia pra próxima versão é separar os clipes também por mês. Na hora de editar, daria pra abrir direto a pasta das partidas de dezembro, por exemplo.
 
 Fiz este script para o meu portfólio, com auxílio de IA.
-
-## Próximas melhorias
-
-- [x] Opção `--desfazer`, para devolver os arquivos ao lugar original
-- [x] Ignorar arquivos ainda sendo baixados (`.crdownload`, `.part`)
-- [ ] Organizar também por data (ex.: `Imagens/2026-12`)
-- [ ] Monitorar a pasta em tempo real em vez de rodar por agendamento
-- [ ] Enviar um resumo diário por e-mail
